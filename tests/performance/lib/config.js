@@ -8,7 +8,7 @@ import { getEndpointName } from './endpoints.js';
 export const BASE_URL = (__ENV.BASE_URL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
 export const ENDPOINT = `/${(__ENV.ENDPOINT || '/v1/total/').replace(/^\/+/, '')}`;
 export const RESULTS_DIR = (__ENV.RESULTS_DIR || 'tests/performance/results').replace(/\/+$/, '');
-export const REQUEST_TIMEOUT = __ENV.REQUEST_TIMEOUT || '10s';
+export const REQUEST_TIMEOUT = __ENV.REQUEST_TIMEOUT || '5s';
 
 // Derive a short name from the endpoint for tags and report filenames.
 // /v1/total/ → 'total', /v1/random/ → 'random'
