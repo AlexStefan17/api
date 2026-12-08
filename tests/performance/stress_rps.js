@@ -17,7 +17,7 @@ const STEP_RAMP = __ENV.STRESS_RPS_RAMP || '15s';
 const STEP_DURATION = __ENV.STRESS_RPS_STEP_DURATION || '1m';
 const RAMP_DOWN = __ENV.STRESS_RPS_RAMP_DOWN || '20s';
 const PRE_ALLOCATED_VUS = positiveIntFromEnv('STRESS_RPS_PRE_ALLOCATED_VUS', 50);
-const MAX_VUS = positiveIntFromEnv('STRESS_RPS_MAX_VUS', 3000);
+const MAX_VUS = positiveIntFromEnv('STRESS_RPS_MAX_VUS', 6000);
 
 function rpsStages() {
   const stages = [
