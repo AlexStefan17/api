@@ -265,6 +265,9 @@ jobs:
           # Copy custom nginx config for performance testing
           sudo cp tests/performance/nginx-ci.conf /etc/nginx/nginx.conf
 
+          # Create cache directories (nginx expects parent to exist)
+          sudo mkdir -p /tmp/nginx/cache/public /tmp/nginx/cache/private
+
           # Validate config
           sudo nginx -t
 
