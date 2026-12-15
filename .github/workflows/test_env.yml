@@ -256,6 +256,37 @@ jobs:
             sleep 1
           done
 
+      - name: Install and start nginx
+        if: inputs.performance != 'none'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y nginx
+
+          # Copy custom nginx config for performance testing
+          sudo cp tests/performance/nginx-ci.conf /etc/nginx/nginx.conf
+
+          # Validate config
+          sudo nginx -t
+
+          # Start nginx
+          sudo systemctl start nginx
+
+          # Wait for nginx to be ready
+          for attempt in $(seq 1 10); do
+            if curl -fsS http://localhost:8080/health > /dev/null; then
+              echo "nginx is ready on port 8080"
+              break
+            fi
+
+            if [ "$attempt" -eq 10 ]; then
+              echo "nginx failed to start"
+              cat /tmp/nginx_error.log
+              exit 1
+            fi
+
+            sleep 1
+          done
+
       - name: Test services
         env:
           SOLR_USER: ${{ secrets.SOLR_TEST_USER }}
@@ -357,7 +388,7 @@ jobs:
       - name: Warm up the API
         if: inputs.performance != 'none'
         env:
-          BASE_URL: http://127.0.0.1:8000
+          BASE_URL: http://localhost:8080
           ENDPOINT: /v1/total/
           RESULTS_DIR: /tmp/warmup
           NO_HTML: '1'
@@ -372,7 +403,7 @@ jobs:
         if: inputs.performance != 'none'
         continue-on-error: ${{ inputs.performance == 'baseline' }}
         env:
-          BASE_URL: http://127.0.0.1:8000
+          BASE_URL: http://localhost:8080
           ENDPOINT: /v1/total/
           RESULTS_DIR: tests/performance/results
         run: |
@@ -422,3 +453,9 @@ jobs:
 
           echo "--- Solr log ---"
           docker logs solr 2>/dev/null || true
+
+          echo "--- nginx access log ---"
+          cat /tmp/nginx_access.log 2>/dev/null || true
+
+          echo "--- nginx error log ---"
+          cat /tmp/nginx_error.log 2>/dev/null || true

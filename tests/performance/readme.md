@@ -17,7 +17,7 @@ Switch endpoints with `-e ENDPOINT=/v1/random/`. Results are saved separately
 
 | Script | Type | Default profile | Purpose | Duration |
 |---|---|---|---|---|
-| `smoke.js` | smoke | 1 VU, constant | Does the endpoint work at all? | ~10s |
+| `smoke.js` | smoke | 1 VU, constant W| Does the endpoint work at all? | ~10s |
 | `baseline.js` | baseline | 90 req/s, 3m | Repeatable reference run to compare against | ~3m 30s |
 | `stress.js` | stress | 25 → 50 → … → 300 VUs | Find where the service stops meeting its SLOs | ~28m 30s |
 | `stress_rps.js` | stress (RPS) | 25 → 50 → … → 400 req/s | Find the max request rate before the SLO breaks | ~20m 20s |
@@ -191,6 +191,11 @@ peak to match the capacity you want to explore:
   -e STRESS_STEP_DURATION=30s
 ```
 
+**GitHub Actions:** `stress.js` with the default profile hits the breaking point at
+~4000 concurrent VUs. Below that the service stays under its SLOs (p95 < 3s, 0%
+failed); above it the latency climbs past the timeout and `http_req_failed` starts
+to rise. Use this as a reference when sizing CI runners or production capacity.
+
 ## Stress (RPS)
 
 Ramps the arrival rate (req/s) past the measured capacity. Unlike `stress.js`,
@@ -306,8 +311,9 @@ k6 run --out json=tests/performance/results/smoke.jsonl tests/performance/smoke.
 ## CI
 
 `api/.github/workflows/test_env.yml` starts Solr, loads one of the fixtures and
-runs the API locally, so the k6 scripts can run in CI without touching
-production. Trigger the workflow manually and pick the `performance` input:
+runs the API locally behind **nginx** (proxy with 5s timeouts, rate limiting at
+100 req/s per IP), so the k6 scripts can run in CI without touching production.
+Trigger the workflow manually and pick the `performance` input:
 
 - `smoke` (default) — quick check that the endpoint responds
 - `baseline` — reference run at 90 req/s
@@ -317,6 +323,11 @@ production. Trigger the workflow manually and pick the `performance` input:
 - `soak` — 30m endurance run at 90 req/s; the job timeout is 60m, so it is opt-in
 - `none` — only the functional checks
 - `php_workers` — PHP server concurrency (`1`, `2`, `3` or `4`)
+
+The nginx proxy (`tests/performance/nginx-ci.conf`) adds realistic failure modes:
+when the PHP backend exceeds the 5s `proxy_read_timeout`, k6 sees **504 Gateway
+Timeout** (5xx) instead of the local timeout (`other`). Rate limiting kicks in
+at 100 req/s per IP with burst=200.
 
 `stress`, `stress_rps` and `spike` run with `--no-thresholds`, because a failed
 threshold is the expected outcome of those tests. The `php_workers` input
