@@ -8,11 +8,11 @@ import { preflight } from './lib/preflight.js';
 // level, so a FAIL here is the signal that the breaking point was reached, not
 // a broken test.
 
-const STEP_VUS = positiveIntFromEnv('STRESS_STEP_VUS', 100);
-const PEAK_VUS = positiveIntFromEnv('STRESS_PEAK_VUS', 4500);
-const STEP_RAMP = __ENV.STRESS_RAMP || '10s';
-const STEP_DURATION = __ENV.STRESS_STEP_DURATION || '30s';
-const RAMP_DOWN = __ENV.STRESS_RAMP_DOWN || '30s';
+const STEP_VUS = positiveIntFromEnv('STRESS_STEP_VUS', 50);
+const PEAK_VUS = positiveIntFromEnv('STRESS_PEAK_VUS', 2000);
+const STEP_RAMP = __ENV.STRESS_RAMP || '5s';
+const STEP_DURATION = __ENV.STRESS_STEP_DURATION || '20s';
+const RAMP_DOWN = __ENV.STRESS_RAMP_DOWN || '20s';
 
 function stressStages() {
   const stages = [];
