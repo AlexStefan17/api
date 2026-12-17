@@ -444,7 +444,7 @@ tests/performance/
 ## Benchmarks
 
 Measured on GitHub Actions ubuntu-latest runner, 4 PHP workers, nginx proxy
-matching production (`api.peviitor.ro`). Fixture: `job-30k.json.gz` +
+matching production (`api.peviitor.ro`). Fixture: `job-50k.json.gz` +
 `company.json.gz`.
 
 | Test | Config | RPS | Failures | Latency p95 | Latency p99 | Verdict |
