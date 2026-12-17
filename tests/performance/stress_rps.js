@@ -11,11 +11,11 @@ import { preflight } from './lib/preflight.js';
 // dropped_iterations, the service could not keep up even with STRESS_RPS_MAX_VUS.
 
 const START_RATE = positiveIntFromEnv('STRESS_RPS_START', 300);
-const STEP_RATE = positiveIntFromEnv('STRESS_RPS_STEP', 20);
+const STEP_RATE = positiveIntFromEnv('STRESS_RPS_STEP', 50);
 const PEAK_RATE = positiveIntFromEnv('STRESS_RPS_PEAK', 1200);
 const STEP_RAMP = __ENV.STRESS_RPS_RAMP || '10s';
 const STEP_DURATION = __ENV.STRESS_RPS_STEP_DURATION || '30s';
-const RAMP_DOWN = __ENV.STRESS_RPS_RAMP_DOWN || '20s';
+const RAMP_DOWN = __ENV.STRESS_RPS_RAMP_DOWN || '30s';
 const PRE_ALLOCATED_VUS = positiveIntFromEnv('STRESS_RPS_PRE_ALLOCATED_VUS', 50);
 const MAX_VUS = positiveIntFromEnv('STRESS_RPS_MAX_VUS', 6000);
 
