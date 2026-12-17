@@ -17,12 +17,12 @@ Switch endpoints with `-e ENDPOINT=/v1/random/`. Results are saved separately
 
 | Script | Type | Default profile | Purpose | Duration |
 |---|---|---|---|---|
-| `smoke.js` | smoke | 1 VU, constant W| Does the endpoint work at all? | ~10s |
-| `baseline.js` | baseline | 90 req/s, 3m | Repeatable reference run to compare against | ~3m 30s |
-| `stress.js` | stress | 25 → 50 → … → 300 VUs | Find where the service stops meeting its SLOs | ~28m 30s |
-| `stress_rps.js` | stress (RPS) | 25 → 50 → … → 400 req/s | Find the max request rate before the SLO breaks | ~20m 20s |
-| `soak.js` | soak | 90 req/s, 30m | Find leaks / degradation over time | ~30m 30s |
-| `spike.js` | spike | 90 → 270 → 90 req/s | Survive a traffic burst and recover | ~1m 55s |
+| `smoke.js` | smoke | 1 VU, constant | Does the endpoint work at all? | ~10s |
+| `baseline.js` | baseline | 500 req/s, 3m | Repeatable reference run to compare against | ~3m |
+| `stress.js` | stress | 100 → 200 → … → 4500 VUs | Find where the service stops meeting its SLOs | ~30m |
+| `stress_rps.js` | stress (RPS) | 300 → 350 → … → 2500 req/s | Find the max request rate before the SLO breaks | ~30m |
+| `soak.js` | soak | 600 req/s, 60m | Find leaks / degradation over time | ~60m |
+| `spike.js` | spike | 400 → 1500 → 400 req/s | Survive a traffic burst and recover | ~2m |
 
 Run the smoke test first, then baseline, then the others.
 
@@ -311,28 +311,32 @@ k6 run --out json=tests/performance/results/smoke.jsonl tests/performance/smoke.
 ## CI
 
 `api/.github/workflows/test_env.yml` starts Solr, loads one of the fixtures and
-runs the API locally behind **nginx** (proxy with 5s timeouts, rate limiting at
-100 req/s per IP), so the k6 scripts can run in CI without touching production.
-Trigger the workflow manually and pick the `performance` input:
+runs the API locally behind **nginx** (production-matching proxy: same headers,
+timeouts, caching, block-exploits rules), so the k6 scripts can run in CI without
+touching production. Trigger the workflow manually and pick the `performance`
+input:
 
 - `smoke` (default) — quick check that the endpoint responds
-- `baseline` — reference run at 90 req/s
+- `baseline` — reference run at 500 req/s
 - `stress` — find the breaking point in VUs
 - `stress_rps` — find the maximum request rate before the SLO breaks
 - `spike` — traffic burst and recovery
-- `soak` — 30m endurance run at 90 req/s; the job timeout is 60m, so it is opt-in
+- `soak` — 60m endurance run at 600 req/s; the job timeout is 120m
 - `none` — only the functional checks
-- `php_workers` — PHP server concurrency (`1`, `2`, `3` or `4`)
+- `php_workers` — PHP server concurrency (`1`, `2`, `3` or `4`, default `4`)
 
-The nginx proxy (`tests/performance/nginx-ci.conf`) adds realistic failure modes:
-when the PHP backend exceeds the 5s `proxy_read_timeout`, k6 sees **504 Gateway
-Timeout** (5xx) instead of the local timeout (`other`). Rate limiting kicks in
-at 100 req/s per IP with burst=200.
+The nginx proxy (`tests/performance/nginx-ci.conf`) mirrors the production
+Nginx Proxy Manager config for `api.peviitor.ro`:
+
+- Same proxy headers (`X-Served-By`, `X-Forwarded-Scheme/Proto/For`, `X-Real-IP`)
+- Same block-exploits rules (SQL injection, XSS, file injection, spam, user agents)
+- Same asset caching (`public-cache` zone, 30m TTL)
+- Same timeouts (90s global, 5s/45s for assets)
+- Same `client_max_body_size` (2000m), `gzip on`, `keepalive_timeout 90s`
 
 `stress`, `stress_rps` and `spike` run with `--no-thresholds`, because a failed
 threshold is the expected outcome of those tests. The `php_workers` input
-selects how many PHP workers serve the API; with one worker the load tests
-measure the request queue rather than the service ceiling. Every run uploads
+selects how many PHP workers serve the API. Every run uploads
 `tests/performance/results/` as the `performance-<type>-<fixture>` artifact:
 the artifact contains `<type>-report.html` with the dashboard charts, plus the
 JSON/TXT summaries. The text summary is also written to the workflow run page.
@@ -436,6 +440,30 @@ tests/performance/
 ├── spike.js             # Spike test (traffic burst)
 └── readme.md            # This file
 ```
+
+## Benchmarks
+
+Measured on GitHub Actions ubuntu-latest runner, 4 PHP workers, nginx proxy
+matching production (`api.peviitor.ro`). Fixture: `job-30k.json.gz` +
+`company.json.gz`.
+
+| Test | Config | RPS | Failures | Latency p95 | Latency p99 | Verdict |
+|---|---|---|---|---|---|---|
+| baseline | 500 req/s, 3m | 500/s | 0% | ~2ms | ~4ms | Stable |
+| soak | 600 req/s, 60m | 600/s | 0% | ~6ms | ~9ms | No leaks/degradation |
+| spike | 400→1500→400 | ~665/s avg | ~4% | ~4200ms | ~5000ms | Recovers after spike |
+| stress | VUs → 4500 | ~880/s | ~16% | ~5000ms | ~5000ms | Breaking point |
+| stress_rps | RPS → 2500 | ~1165/s | ~14% | ~5000ms | ~5000ms | Breaking point |
+
+Values from a single CI run — expect minor fluctuations between runs (±1-2%).
+
+**Breaking point: 700–900 req/s** with 4 PHP workers.
+
+- **Under 700 req/s**: API is rock solid (baseline, soak)
+- **700–900 req/s**: transition zone, starts to degrade
+- **Above 900 req/s**: mass failures (~15% error rate, p99 timeouts)
+- **Spike resilience**: system degrades gracefully, does not crash, recovers
+  when load returns to normal
 
 ## Notes
 

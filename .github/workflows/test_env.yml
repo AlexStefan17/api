@@ -25,7 +25,7 @@ on:
       php_workers:
         description: PHP built-in server workers
         type: choice
-        default: '1'
+        default: '4'
         options:
           - '1'
           - '2'
