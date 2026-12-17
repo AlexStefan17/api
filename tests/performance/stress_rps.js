@@ -12,7 +12,7 @@ import { preflight } from './lib/preflight.js';
 
 const START_RATE = positiveIntFromEnv('STRESS_RPS_START', 300);
 const STEP_RATE = positiveIntFromEnv('STRESS_RPS_STEP', 50);
-const PEAK_RATE = positiveIntFromEnv('STRESS_RPS_PEAK', 1200);
+const PEAK_RATE = positiveIntFromEnv('STRESS_RPS_PEAK', 2500);
 const STEP_RAMP = __ENV.STRESS_RPS_RAMP || '10s';
 const STEP_DURATION = __ENV.STRESS_RPS_STEP_DURATION || '30s';
 const RAMP_DOWN = __ENV.STRESS_RPS_RAMP_DOWN || '30s';
