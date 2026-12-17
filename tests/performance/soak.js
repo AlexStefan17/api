@@ -11,10 +11,10 @@ import { preflight } from './lib/preflight.js';
 // dropped_iterations. Compare the first minutes with the last minutes of the
 // run: stable latency means the service is stable.
 
-const RATE = positiveIntFromEnv('SOAK_RATE', 90);
-const DURATION = __ENV.SOAK_DURATION || '30m';
-const PRE_ALLOCATED_VUS = positiveIntFromEnv('SOAK_PRE_ALLOCATED_VUS', 50);
-const MAX_VUS = positiveIntFromEnv('SOAK_MAX_VUS', 500);
+const RATE = positiveIntFromEnv('SOAK_RATE', 600);
+const DURATION = __ENV.SOAK_DURATION || '60m';
+const PRE_ALLOCATED_VUS = positiveIntFromEnv('SOAK_PRE_ALLOCATED_VUS', 100);
+const MAX_VUS = positiveIntFromEnv('SOAK_MAX_VUS', 1000);
 
 export const options = {
   scenarios: {

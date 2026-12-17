@@ -11,7 +11,7 @@ import { preflight } from './lib/preflight.js';
 // the service slows down. Not a "pass/fail" test in itself: the thresholds only
 // tell you whether the run met the expected service level.
 
-const RATE = positiveIntFromEnv('BASELINE_RATE', 90);
+const RATE = positiveIntFromEnv('BASELINE_RATE', 500);
 const DURATION = __ENV.BASELINE_DURATION || '3m';
 const PRE_ALLOCATED_VUS = positiveIntFromEnv('BASELINE_PRE_ALLOCATED_VUS', 50);
 const MAX_VUS = positiveIntFromEnv('BASELINE_MAX_VUS', 500);
